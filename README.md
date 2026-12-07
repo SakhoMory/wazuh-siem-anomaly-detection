@@ -96,3 +96,6 @@ The experiments use psutil for CPU monitoring and Python statistical and CSV pro
 
 Use these procedures only in authorized laboratory environments. Review all scripts, datasets, screenshots and configuration files before publication. Do not publish passwords, tokens, private keys or confidential records. Alerts require contextual human review.
 
+## Supplementary Experiments
+
+This repository also contains supplementary CPU workload experiments, including shared monitoring and smaller workload trials. These files are provided for transparency and future research. Their results are not included in the final research paper's reported findings.
