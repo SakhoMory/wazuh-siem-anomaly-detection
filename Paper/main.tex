@@ -1,0 +1,1800 @@
+% This is samplepaper.tex, a sample chapter demonstrating the
+% LLNCS macro package for Springer Computer Science proceedings;
+% Version 2.25 of 2026/09/03
+%
+\documentclass[runningheads]{llncs}
+%
+\usepackage[T1]{fontenc}
+% T1 fonts will be used to generate the final print and online PDFs,
+% so please use T1 fonts in your manuscript whenever possible.
+% Other font encondings may result in incorrect characters.
+%
+
+\usepackage{newtxtext}       % 
+\usepackage[varvw]{newtxmath}       % selects Times Roman as basic font
+
+
+\usepackage{graphicx}
+% Used for displaying a sample figure. If possible, figure files should
+% be included in EPS format.
+%
+% If you use the hyperref package, please uncomment the following two lines
+% to display URLs in blue roman font according to Springer's eBook style:
+%\usepackage{color}
+%\renewcommand\UrlFont{\color{blue}\rmfamily}
+%\urlstyle{rm}
+%
+\usepackage{booktabs,longtable,array,calc}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=black,citecolor=black,urlcolor=blue}
+\setcounter{secnumdepth}{3}
+\newcommand{\ul}[1]{#1}
+\begin{document}
+%
+\title{Evaluation of Rule-Based and Behavioral Anomaly Detection Using Wazuh SIEM and Python}%
+\titlerunning{Anomaly Detection Using Wazuh SIEM and Python}% If the paper title is too long for the running head, you can set
+% an abbreviated paper title here
+%
+\author{Mory Sakho\inst{1} \and
+Rachel Batista Gil\inst{1} \and
+Devharsh Trivedi\inst{1}}
+%
+\authorrunning{M. Sakho et al.}
+% First names are abbreviated in the running head.
+% If there are more than two authors, 'et al.' is used.
+%
+\institute{Department of Mathematics, Engineering
+and Computer Science,\\
+LaGuardia Community College, CUNY\\
+\email{Mory.sakho02@login.cuny.edu}\\
+\email{Rachel.batistagil73@login.cuny.edu}\\
+\email{devharsh.trivedi86@lagcc.cuny.edu}}
+
+\maketitle
+
+\begin{abstract}
+Security Information and Event Management (SIEM) systems play an
+important role in identifying security threats and unusual system
+activity. This research evaluates rule-based and behavioral anomaly
+detection using Wazuh SIEM and Python within a controlled virtual
+environment consisting of Ubuntu Server and Kali Linux. Experiments were
+conducted using CPU utilization, synthetic authentication records, and
+real SSH authentication events. The Python behavioral detector
+successfully identified all ten original controlled CPU workloads, with
+an estimated false positive rate of 2.67\%. Additional experiments
+demonstrated that requiring two consecutive observations above the
+established CPU threshold detected all nine additional workloads without
+producing false positives in the baseline evaluation dataset. Synthetic
+authentication testing achieved 70\% classification accuracy using
+Python, while threshold sensitivity analysis demonstrated trade-offs
+between recall and false positive rates. Wazuh correctly classified all
+43 synthetic authentication events and all four real SSH authentication
+events. However, differences in classification objectives prevented a
+direct comparison of detection accuracy. The integration of Python
+behavioral monitoring with Wazuh demonstrated the feasibility of
+combining both detection approaches. The findings highlight the
+importance of threshold selection, false positive reduction, and
+consistent evaluation methods when implementing anomaly detection
+systems.
+
+\keywords{ Wazuh \and SIEM \and Anomaly Detection \and Behavioral
+Analysis \and Rule-Based Detection \and Cybersecurity \and Python}
+\end{abstract}
+\section{Introduction}
+
+Cybersecurity monitoring is important because new hacking methods
+continue to evolve, making cyber threats more difficult to detect. Many
+organizations need better security monitoring methods to identify
+suspicious activities and protect their systems. Research shows that
+technologies such as anomaly detection, machine learning, and behavioral
+analysis can help improve cyber threat detection. These methods help
+security teams identify unusual behaviors, including possible insider
+threats and attacks that may be difficult to detect using traditional
+security methods. For this reason, cybersecurity monitoring has become
+an essential part of improving an organization's cybersecurity
+defenses~\cite{r1,r3,r4}.
+
+Security Information and Event Management (SIEM) is a security
+technology that helps organizations monitor and protect their computer
+systems. SIEM works by collecting and correlating log and event data
+from different systems within an IT environment. It uses security tools
+to generate prioritized alerts about possible security threats. SIEM is
+a useful technology because it also allows automated responses to
+potential security incidents based on customized policies and data
+analysis~\cite{r16}.
+
+Wazuh is an open-source security platform that provides SIEM and
+extended detection and response (XDR) capabilities. It allows
+organizations to monitor endpoints, collect system logs, detect
+vulnerabilities, and identify suspicious activities. Wazuh uses agents
+installed on monitored systems to collect and forward security
+information to a centralized server for analysis. The server uses
+predefined and customizable rules to analyze events and generate
+security alerts~\cite{r7,r8,r9}. We decided to use Wazuh because it is
+free, open-source and has plenty of security monitoring tools that can
+be tested within a virtual lab environment.
+
+Rule-based detection is a security monitoring method that makes use of
+pre-established criteria to spot questionable activity on a computer
+system. Wazuh analyzes gathered logs using rules to produce warnings
+when certain circumstances are met. Rule-based detection has limitations
+even though it works well at identifying known security concerns. If
+there are no appropriate rules or pertinent monitoring data, new risks
+or anomalous system behaviors can go unnoticed. Because of this, there
+is a need for other detection techniques that can spot unusual activity
+without solely depending on pre-established security criteria~\cite{r1,r4,r9}.
+
+By contrasting the current system behavior with a predetermined
+baseline, behavioral anomaly detection, a security monitoring technique,
+finds anomalous activity. Behavioral anomaly detection, in contrast to
+conventional rule-based detection, can detect anomalous activity without
+the need for a predetermined rule for each potential hazard. Unusual
+memory usage, CPU usage, or login activity, for instance, could point to
+questionable system behavior. Not all unusual activity, though, is
+connected to security risks. False positives can also result from
+typical changes in system usage. By offering a more comprehensive
+picture of system activity, combining behavioral anomaly detection with
+rule-based detection may enhance security monitoring~\cite{r3,r4,r5,r6}.
+
+The objective of this research is to compare rule-based detection using
+Wazuh with statistical behavioral anomaly detection using Python. To
+conduct this research, a virtual laboratory environment was created
+using Microsoft Hyper-V, Ubuntu Server, and Kali Linux. Ubuntu Server
+was used to host Wazuh, while Kali Linux was configured as a monitored
+agent. Python scripts were developed to establish normal CPU behavior
+and identify abnormal system activity. Authentication events were also
+evaluated to examine the capabilities and limitations of both detection
+approaches. This research aims to determine how behavioral anomaly
+detection can complement traditional rule-based security monitoring and
+provide a better understanding of unusual system activities.
+\subsection{Research Questions}
+
+This study addresses the following research questions:
+
+\begin{enumerate}
+    \item How effectively can Python-based behavioral
+    anomaly detection identify unusual CPU utilization,
+    and how do different detection thresholds affect
+    detection performance and false positive rates?
+
+    \item How do rule-based and behavioral anomaly
+    detection approaches differ in identifying unusual
+    SSH authentication activity?
+
+    \item How can Python-based behavioral anomaly
+    detection complement Wazuh SIEM to improve
+    security monitoring?
+\end{enumerate}
+\section{Literature Review}
+
+\subsection{Security Information and Event Management}
+
+Security Information and Event Management (SIEM) technology plays an
+important role in modern cybersecurity. Organizations generate large
+amounts of log data from computers, servers, applications, and network
+devices. Manually reviewing this information can be difficult and
+time-consuming. SIEM platforms address this problem by collecting and
+analyzing security information in a centralized environment. This allows
+security teams to monitor system activities, investigate security
+incidents, and identify potential threats more efficiently~\cite{r2,r16}.
+
+NIST\textquotesingle s research on computer security log management
+emphasizes the importance of collecting, storing, and analyzing system
+logs. Effective log management helps organizations identify security
+incidents and understand activities occurring within their information
+systems. However, the effectiveness of security monitoring depends on
+the quality of the collected data and the detection methods used to
+analyze it~\cite{r2}.
+
+\subsection{Rule-Based Intrusion Detection}
+
+Rule-based intrusion detection is a traditional approach to identifying
+suspicious activities within computer systems. This method uses
+predefined rules to analyze system events and determine whether they
+match known patterns of suspicious behavior. When an event matches a
+security rule, the system can generate an alert to notify security
+administrators. Signature-based detection is effective at identifying
+known threats but may have difficulty detecting previously unknown
+threats~\cite{r1,r4}.
+
+Wazuh uses decoders and rules to analyze collected log data. Decoders
+extract relevant information from logs, while rules evaluate the
+extracted information to determine whether a security alert should be
+generated. Wazuh can also correlate multiple events to identify
+suspicious patterns that may not be apparent when examining individual
+events~\cite{r9}.
+
+One advantage of rule-based detection is that security administrators
+can understand why an alert was generated by examining the corresponding
+rule. However, the effectiveness of this approach depends on the
+available rules and the information collected from monitored systems.
+Unusual system behavior may go undetected when the relevant monitoring
+data or detection rules are unavailable. These limitations support the
+investigation of behavioral anomaly detection as a complementary
+security monitoring method~\cite{r1,r4}.
+
+Khraisat et al.~\cite{r21} examined the advantages and limitations of
+signature-based and anomaly-based intrusion detection systems.
+Signature-based detection is effective at identifying previously known
+attacks, while anomaly-based detection can identify unusual activities
+that do not match existing signatures. However, both approaches face
+challenges related to detection accuracy and false alarms. These
+findings support the investigation of complementary detection methods to
+improve cybersecurity monitoring.
+
+\subsection{Behavioral Anomaly Detection}
+
+Behavioral anomaly detection is an approach to cybersecurity monitoring
+that identifies unusual activities by analyzing patterns of normal
+system behavior. Instead of relying entirely on predefined rules, this
+method establishes a baseline using previously collected data. New
+observations are then compared with the baseline to determine whether
+significant changes in behavior have occurred~\cite{r3,r5}.
+
+Denning~\cite{r5} introduced an intrusion detection model based on the
+idea that security violations may be identified by observing deviations
+from normal system usage. This research helped establish the foundation
+for statistical and behavioral intrusion detection. Chandola et al.~\cite{r3} also examined different anomaly detection techniques and their
+applications, including statistical methods, clustering, and
+classification.
+
+One advantage of behavioral anomaly detection is its ability to identify
+unusual activities that may not match existing security rules. System
+measurements such as CPU utilization, memory consumption, and
+authentication activity can be monitored to identify changes in
+behavior. However, unusual behavior does not necessarily indicate a
+security threat. Legitimate activities, such as software updates or
+increased application usage, may also cause significant changes in
+system performance~\cite{r3,r4}.
+
+Another challenge is establishing an accurate baseline that represents
+normal system behavior. If the baseline does not include enough
+observations or account for changes in system usage, the detector may
+generate false positives or fail to identify meaningful anomalies.
+
+These challenges demonstrate the importance of collecting sufficient
+baseline data and evaluating detection performance under different
+operating conditions~\cite{r3,r6,r11}.
+
+Sommer and Paxson~\cite{r20} identified several challenges associated with
+applying anomaly detection in real-world network security environments.
+These challenges include variations in normal activity, limited training
+data, and difficulties interpreting detection results. Their research
+highlights the importance of understanding the limitations of anomaly
+detection systems and evaluating their performance under realistic
+operating conditions.
+
+Ahmed et al.~\cite{r24} examined different network anomaly detection
+techniques, including statistical methods and clustering approaches.
+Their research evaluated the effectiveness of different detection
+techniques and examined datasets used for intrusion detection
+evaluation. This research provides additional support for investigating
+statistical anomaly detection as a complementary approach to traditional
+security monitoring.
+
+Bhuyan et al.~\cite{r25} examined various anomaly detection methods,
+systems, and tools used in network security monitoring. Their research
+discussed the challenges associated with identifying abnormal behavior
+and evaluating detection performance. These challenges are relevant to
+this research because the effectiveness of behavioral anomaly detection
+depends on the selected detection method and its ability to distinguish
+normal activity from abnormal observations.
+
+In this research, Python was used to implement a statistical behavioral
+anomaly detector. This approach was selected because it provides a
+relatively simple and understandable method for identifying deviations
+from normal CPU utilization and examining how behavioral monitoring can
+complement Wazuh\textquotesingle s rule-based detection capabilities.
+
+\subsection{Statistical Anomaly Detection Methods}
+
+Statistical anomaly detection uses mathematical methods to identify
+observations that differ significantly from normal behavior. This
+approach involves collecting system measurements, establishing a
+baseline, and determining whether new observations fall outside an
+expected range. Hodge and Austin~\cite{r6} examined several outlier
+detection methods, including statistical techniques for identifying
+unusual observations within datasets.
+
+\textbf{Mean:} \(\mu = \frac{1}{n}\sum_{i = 1}^{n}{}x_{i}\)
+
+\textbf{Sample standard deviation:}
+
+\[s = \sqrt{\frac{\sum_{i = 1}^{n}(x_{i} - \mu)^{2}}{n - 1}}\]
+
+\textbf{Z-score:}
+
+\[z = \frac{x - \mu}{s}\]
+
+Two important measurements used in statistical anomaly detection are the
+mean and standard deviation. The mean represents the average value of
+the collected observations, while the standard deviation measures how
+much the observations vary from the mean. These measurements can be used
+to establish an expected range of normal system behavior~\cite{r11,r17}.
+
+Another statistical measurement is the Z-score, which represents how
+many standard deviations an observation is from the mean. A common
+statistical approach uses three standard deviations from the mean to
+establish a threshold for identifying unusual observations~\cite{r11,r12}.
+
+In this research, the mean and standard deviation of CPU utilization
+were calculated using measurements collected from Kali Linux. An upper
+threshold was established by adding three standard deviations to the
+baseline mean. CPU measurements exceeding this threshold were classified
+as anomalies.
+
+Although statistical anomaly detection is relatively simple to
+implement, its effectiveness depends on the quality of the baseline data
+and the selected threshold. A threshold that is too sensitive may
+generate excessive false positives, while a less sensitive threshold may
+fail to identify meaningful changes in system behavior. Additionally,
+the three-sigma method does not guarantee a specific false positive rate
+when the underlying data distribution is unknown~\cite{r6,r11,r12}.
+
+Goldstein and Uchida~\cite{r22} evaluated 19 anomaly detection algorithms
+across ten different datasets. Their research demonstrated that
+detection performance depends on the characteristics of the dataset, the
+selected algorithm, and its parameter settings. These findings emphasize
+the importance of evaluating anomaly detection methods under different
+conditions rather than assuming that a single method will perform
+effectively in every environment.
+
+Campos et al.~\cite{r26} examined the evaluation of unsupervised outlier
+detection methods, emphasizing the importance of dataset characteristics
+and appropriate performance evaluation measures. Their research
+highlights the challenges of comparing anomaly detection algorithms
+under different experimental conditions. These findings support the use
+of multiple evaluation metrics and alternative detection thresholds in
+this research.
+
+\subsection{Research Gap}
+
+Previous research has demonstrated the importance of rule-based
+detection and behavioral anomaly detection in cybersecurity monitoring.
+Rule-based detection is useful for identifying known security events,
+while behavioral anomaly detection can identify unusual activities by
+comparing current system behavior with established baselines. However,
+both approaches have limitations that can affect their
+effectiveness~\cite{r1,r3,r4}.
+
+Tavallaee et al.~\cite{r23} identified several limitations in commonly
+used intrusion detection evaluation datasets, including redundant
+records that can influence detection performance measurements. Their
+findings demonstrate the importance of dataset quality when evaluating
+anomaly detection systems. This supports the need for controlled
+experiments and careful interpretation of detection performance metrics.
+
+This research focuses on examining how these two detection approaches
+perform within a controlled virtual laboratory environment. Wazuh was
+selected to represent rule-based security monitoring, while Python was
+used to implement a statistical behavioral anomaly detector. The
+experiments focused on CPU utilization and authentication activity to
+examine the capabilities and limitations of each approach.
+
+The contribution of this research is a practical evaluation of how
+statistical behavioral monitoring can complement an existing SIEM
+platform. Rather than developing a replacement for Wazuh, this research
+investigates whether additional behavioral monitoring can provide useful
+information about system activities that may not generate alerts under
+the tested Wazuh configuration.
+
+\section{Experimental Environment}
+
+\subsection{Hardware and Virtualization Environment}
+
+The experimental environment was created using a Lenovo laptop running
+Windows 11 with an AMD Ryzen 7 5000 series processor and 16 GB of RAM.
+Microsoft Hyper-V was used as the virtualization platform to create and
+manage two virtual machines. Ubuntu Server 24.04 was used to host the
+Wazuh platform, while Kali Linux was used as the monitored endpoint and
+Python development environment.
+
+Virtualization allowed both operating systems to communicate within a
+controlled laboratory network. During the initial configuration, memory
+limitations caused difficulties when running both virtual machines
+simultaneously. Memory allocation was adjusted to allow the Wazuh server
+and Kali Linux agent to operate at the same time. Hyper-V checkpoints
+were also created to preserve the virtual machine configurations and
+provide recovery options.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5029}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.4971}}@{}}
+\caption{Experimental laboratory specifications.}\label{tab:1}\\
+\toprule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\textbf{Component} & \textbf{Specification} \\
+Host computer: & Lenovo laptop \\
+Host operating system: & Windows 11 \\
+Processor: & AMD Ryzen 7 5000 series \\
+Physical RAM: & 16 GB \\
+Hypervisor: & Microsoft Hyper-V \\
+Server operating system: & Ubuntu Server 24.04 \\
+Endpoint operating system: & Kali Linux \\
+Wazuh version: & 4.14.10 \\
+Python version: & 3.14.8 \\
+& \\
+\end{longtable}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth,height=.68\textheight,keepaspectratio]{media/image1.png}
+\caption{Ubuntu Server memory utilization.}\label{fig:1}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth,height=.68\textheight,keepaspectratio]{media/image2.png}
+\caption{Kali Linux memory and IP address verification.}\label{fig:2}
+\end{figure}
+
+\subsection{Network Architecture and Static IP Configuration}
+
+Initially, both virtual machines received dynamic IP addresses through
+the Hyper-V Default Switch. However, the IP addresses changed after
+restarting the virtual machines, causing communication issues between
+the Wazuh server and the Kali Linux agent.
+
+To resolve this issue, an internal virtual switch named real\_wazuh was
+created in Hyper-V. Both virtual machines were configured with two
+network adapters. The first network adapter was connected to the
+internal virtual switch for communication between the virtual machines.
+The second network adapter was connected to the Default Switch to
+provide internet access.
+
+Static IP addresses were assigned to the Windows host, Ubuntu Server,
+and Kali Linux using the 192.168.100.0/24 network. Ubuntu Server was
+configured using Netplan, while Kali Linux was configured using
+NetworkManager. After completing the network configuration, connectivity
+was successfully verified using the ping command. This configuration
+provided consistent IP addresses and reliable communication between the
+Wazuh server and the monitored endpoint.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3288}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3493}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3219}}@{}}
+\caption{Static IP address configuration}\label{tab:2}\\
+\toprule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\textbf{Device} & \textbf{IP address} & \textbf{Subnet mask} \\
+Windows host & 192.168.100.1 & 255.255.255.0 \\
+Ubuntu Server & 192.168.100.10 & 255.255.255.0 \\
+Kali Linux & 192.168.100.20 & 255.255.255.0 \\
+\end{longtable}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth,height=.40\textheight,keepaspectratio]{media/image3.png}
+\caption{Hyper-V internal virtual switch configuration.}\label{fig:3}
+\end{figure}
+\clearpage
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth,height=.40\textheight,keepaspectratio]{media/image4.png}
+\caption{Ubuntu Server network interface configuration.}\label{fig:4}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth,height=.68\textheight,keepaspectratio]{media/image5.png}
+\caption{Kali Linux network interface configuration.}\label{fig:5}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth,height=.68\textheight,keepaspectratio]{media/image6.png}
+\caption{Successful connectivity test between Kali Linux and
+Ubuntu Server.}\label{fig:6}
+\end{figure}
+
+\subsection{Network Configuration Procedure}
+
+\subsubsection{Ubuntu Server Configuration}
+
+Ubuntu Server was configured using Netplan to assign
+a static IP address of 192.168.100.10/24 to the eth0
+interface. The eth1 interface used DHCP to maintain
+internet connectivity. The network configuration was
+validated, applied, and verified successfully.
+Detailed configuration commands are provided in the
+project's GitHub README.
+
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth,height=.68\textheight,keepaspectratio]{media/image7.png}
+\caption{Ubuntu Server Netplan configuration.}\label{fig:7}
+\end{figure}
+
+\subsubsection{Kali Linux Configuration}
+
+Kali Linux was configured using NetworkManager, which provides
+command-line tools for managing network connections. A network
+connection named wazuh-lab was created for the eth0 interface and
+assigned a static IP address of 192.168.100.20/24. The eth1 interface
+continued to receive a dynamic IP address through the Hyper-V Default
+Switch for internet connectivity.
+Detailed configuration and verification commands are
+provided in the project's GitHub README.
+
+\subsection{Wazuh Server Installation}
+
+Wazuh was installed on Ubuntu Server using the all-in-one installation
+method. This method installs the Wazuh manager, indexer, and dashboard
+on a single system. The Wazuh manager receives and analyzes security
+events from monitored endpoints, while the indexer stores security event
+data. The dashboard provides a graphical interface for viewing alerts,
+monitoring agents, and analyzing security events~\cite{r7}.
+
+The all-in-one installation method was selected because the experimental
+environment consisted of a single monitored endpoint and limited
+hardware resources. After installation, the Wazuh dashboard was accessed
+through a web browser on the Windows host using the static IP address of
+the Ubuntu Server.
+Detailed installation and service verification commands
+are provided in the project's GitHub README.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth,height=.68\textheight,keepaspectratio]{media/image8.png}
+\caption{Kali Linux NetworkManager configuration.}\label{fig:8}
+\end{figure}
+
+After completing the installation, the systemctl command was used to
+verify the operational status of the Wazuh manager, indexer, dashboard,
+and Filebeat services. All four services returned an active status,
+confirming that the required services were running. The Wazuh dashboard
+was also accessed through the Windows host to verify that the graphical
+monitoring interface was available.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth,height=.68\textheight,keepaspectratio]{media/image9.png}
+\caption{Verification of active Wazuh server services.}\label{fig:9}
+\end{figure}
+
+\subsection{Wazuh Agent Installation and Configuration}
+
+The Wazuh agent was installed on Kali Linux to monitor system activities
+and collect security-related log data. The agent communicates with the
+Wazuh manager, which analyzes the collected information and generates
+alerts based on its detection rules~\cite{r8,r9}.
+
+During the initial installation, the agent was configured using the
+dynamic IP address of the Ubuntu Server. However, changes to the
+server\textquotesingle s IP address caused communication problems after
+restarting the virtual machines. After implementing static IP
+addressing, the agent configuration file was updated to use the
+server\textquotesingle s permanent IP address of 192.168.100.10.
+
+The Wazuh agent service was then restarted to establish communication
+with the server using the updated network configuration.
+Detailed agent configuration, restart, and verification
+commands are provided in the project's GitHub README.
+
+
+\subsection{Verification of Wazuh Connectivity}
+
+After configuring the Wazuh server and agent, verification was performed
+to ensure that both systems were operational. The systemctl command
+confirmed that the Wazuh agent service was active on Kali Linux. The
+Wazuh dashboard was then used to verify communication between the
+monitored endpoint and the centralized Wazuh server.
+
+The Wazuh dashboard confirmed that the Kali Linux agent was successfully
+connected to the Wazuh manager. The endpoint was identified as
+kali-agent with an IP address of 192.168.100.20 and an agent version of
+4.14.10. The active status confirmed communication between the agent and
+the server at the time of verification. This completed the configuration
+of the experimental environment.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth,height=.68\textheight,keepaspectratio]{media/image10.png}
+\caption{Wazuh dashboard confirming active Kali Linux agent connectivity.}\label{fig:10}
+\end{figure}
+
+\section{Research Methodology}
+
+\subsection{Experimental Approach}
+
+This research was conducted using two detection approaches: rule-based
+detection using Wazuh and statistical behavioral anomaly detection using
+Python. The experiments focused on CPU utilization and authentication
+activity within the Kali Linux endpoint.
+
+Python scripts were developed to collect system measurements, establish
+normal behavior, and identify abnormal observations. Controlled CPU
+workloads were used to evaluate the behavioral detector. Synthetic
+authentication records were also used to examine Wazuh\textquotesingle s
+rule-based classification and the Python authentication detector.
+
+The collected data and experimental results were stored in CSV and text
+files for further analysis. Evaluation metrics were calculated to
+examine the effectiveness and limitations of the detection approaches.
+
+Additional experiments were conducted to further evaluate the detection
+approaches. These experiments included testing alternative
+authentication detection thresholds and collecting real SSH
+authentication events within the controlled virtual laboratory
+environment. Successful and failed SSH authentication events were
+collected from the Ubuntu Server system journal and compared with the
+corresponding Wazuh event classifications. The purpose of these
+additional experiments was to examine detection performance under
+different conditions and reduce reliance on synthetic authentication
+data.
+
+\subsection{Python Environment and Libraries}
+
+Python was selected for implementing the behavioral anomaly detector
+because it provides libraries for system monitoring, statistical
+analysis, and data processing. Python version 3.14.8 was used within the
+Kali Linux virtual machine.
+
+The psutil library was used to collect CPU utilization measurements
+directly from the operating system. Additional Python libraries were
+used to calculate statistical measurements, record timestamps, and store
+experimental data in CSV files. The collected data was saved for further
+analysis, performance evaluation, and graphical representation of the
+experimental results~\cite{r17,r18}.
+
+To verify python version the following command was used:
+
+
+\begin{verbatim}
+python3 --version
+\end{verbatim}
+
+
+
+\begin{verbatim}
+python3 -c "import psutil; print(psutil.__version__)"
+\end{verbatim}
+
+
+\subsection{CPU Baseline Collection}
+
+To establish a baseline of normal system behavior, CPU utilization
+measurements were collected from the Kali Linux virtual machine using
+Python and the psutil library. A Python script was developed to collect
+300 CPU utilization measurements at approximately one-second intervals
+under normal operating conditions. Each measurement was recorded with a
+timestamp and stored in a CSV file~\cite{r18}.
+
+After collecting the baseline data, the mean and sample standard
+deviation were calculated to determine the average CPU utilization and
+its variability. These statistical measurements were used to establish
+an anomaly detection threshold. A separate dataset of 300 observations
+was collected to evaluate the detector under normal operating conditions
+without modifying the established threshold.
+
+The following command was used during the baseline revalidation
+experiment:
+
+
+\begin{verbatim}
+python3 cpu_baseline_revalidation.py
+\end{verbatim}
+
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth,height=.68\textheight,keepaspectratio]{figures/Figure_11.pdf}
+\caption{CPU baseline measurements and the established anomaly
+detection threshold of 3.81\%.}\label{fig:11}
+\end{figure}
+
+\subsection{Statistical Anomaly Detection Algorithm}
+
+The statistical anomaly detection algorithm was developed using the mean
+and sample standard deviation calculated from the CPU baseline dataset.
+A three-sigma threshold was established to identify CPU utilization
+measurements that exceeded the expected range of normal system
+behavior~\cite{r11,r12}.
+
+During the baseline revalidation experiment, the average CPU utilization
+was approximately 2.16\%, with a sample standard deviation of 0.55
+percentage points. These measurements were used to establish an upper
+anomaly detection threshold of 3.81\%.
+
+The Python detector collected CPU utilization measurements using the
+psutil library and compared each observation against the established
+threshold. Measurements exceeding the threshold were classified as
+anomalies, while measurements within the threshold were classified as
+normal. The results were recorded in a CSV file containing the
+timestamp, CPU utilization, threshold, and anomaly classification.
+
+An extended baseline experiment was conducted to further evaluate the
+established CPU threshold of 3.81\%. CPU utilization was continuously
+monitored on the Kali Linux endpoint using a Python script and the
+psutil library. The collected measurements were forwarded to the Wazuh
+manager, where a custom detection rule generated alerts whenever CPU
+utilization exceeded the threshold. The experiment lasted 68 minutes and
+48 seconds, producing 2,677 observations. The collected data was
+exported to a CSV file for statistical analysis and compared with the
+alerts recorded in the Wazuh dashboard.
+
+Threshold Calculation:
+
+\[T = \mu + 3s\]
+
+\textbf{Python detection
+logic}
+
+The following simplified code illustrates the decision logic used in our
+experiment:
+
+
+\begin{verbatim}
+import psutil
+THRESHOLD = 3.81
+cpu = psutil.cpu_percent(interval=1)
+anomaly = cpu > THRESHOLD
+\end{verbatim}
+
+
+\subsection{Controlled CPU Workload Testing}
+
+After establishing the CPU anomaly detection threshold, controlled
+workload experiments were conducted to evaluate the Python detector. A
+Python script was developed to temporarily increase CPU utilization on
+the Kali Linux virtual machine. Each workload lasted approximately ten
+seconds.
+
+Ten repeated workload trials were conducted to evaluate the consistency
+of the detector. CPU utilization was measured during each trial and
+compared against the established threshold of 3.81\%. The measurements
+and anomaly classifications were recorded in a CSV file for further
+analysis.
+
+During the experiments, the Wazuh dashboard was also examined to
+determine whether the increased CPU utilization generated security
+alerts. The purpose of this comparison was to investigate whether
+statistical behavioral monitoring could identify unusual system activity
+that was not reported by Wazuh under its existing configuration.
+
+The repeated workload experiment was conducted using:
+
+
+\begin{verbatim}
+python3 cpu_repeated_trials.py
+\end{verbatim}
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=0.85\linewidth,height=0.55\textheight,keepaspectratio]{media/image12.png}
+\caption{Python behavioral detector output for ten controlled CPU workload trials.}
+\label{fig:12}
+\end{figure}
+
+\subsubsection{Alternative CPU Detection Thresholds}
+
+The extended CPU baseline dataset contained 2,677 observations and was
+divided chronologically into two groups. The first 1,338 observations
+were used for calibration, while the remaining 1,339 observations were
+used for evaluation.
+
+Four detection configurations were evaluated:
+
+\begin{itemize}
+\item
+  Original CPU threshold of 3.81\%.
+\item
+  99th percentile threshold calculated from the calibration dataset.
+\item
+  Original threshold requiring two consecutive observations above the
+  threshold.
+\item
+  Original threshold requiring three consecutive observations above the
+  threshold.
+\end{itemize}
+
+Nine additional controlled CPU workload trials were conducted to
+evaluate the ability of each configuration to detect short-duration
+workloads. The purpose of this experiment was to determine whether
+alternative detection configurations could reduce false positives
+without sacrificing workload detection performance.
+
+\subsection{Authentication Testing}
+
+Authentication testing was conducted to evaluate the ability of Wazuh
+and Python to identify suspicious authentication activity. Initially,
+authentication records were collected from the Kali Linux system using
+the system journal to examine normal SSH authentication
+behavior~\cite{r19}.
+
+A synthetic authentication dataset was then created containing
+successful and failed authentication events distributed across ten
+observation windows. Each window was assigned an expected classification
+of normal or anomalous activity. The Python authentication detector
+classified a window as anomalous when five or more failed authentication
+events occurred.
+
+The same synthetic dataset was converted into individual authentication
+log entries and transferred to the Ubuntu server.
+Wazuh\textquotesingle s logtest utility was used to evaluate the records
+against its existing authentication rules~\cite{r10}. This allowed both
+detection approaches to examine the same underlying authentication
+activity without conducting actual unauthorized login attempts.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth,height=.68\textheight,keepaspectratio]{media/image13.png}
+\caption{Statistical summary of the synthetic authentication
+dataset.}\label{fig:13}
+\end{figure}
+
+To evaluate the sensitivity of the Python authentication detector, three
+different failure thresholds were tested using the original synthetic
+authentication dataset. Thresholds of three, five, and eight failed
+authentication events per observation window were evaluated. Accuracy,
+true positives, true negatives, false positives, and false negatives
+were calculated for each threshold.
+
+An additional authentication experiment was conducted using real SSH
+authentication events generated within the controlled virtual laboratory
+environment. A dedicated test account named sshlabtest was created on
+Ubuntu Server. Three successful authentication events and one failed
+authentication event were generated from Kali Linux. The authentication
+records were retrieved from the Ubuntu system journal and compared with
+the corresponding records stored in the Wazuh JSON archives.
+
+\subsubsection{Authentication Evaluation Commands}
+
+Python Authentication Detector command:
+
+
+\begin{verbatim}
+python3 auth_validation_detector.py
+\end{verbatim}
+\textbf{Wazuh rule-based evaluation (Ubuntu Server):}
+
+
+\begin{verbatim}
+sudo /var/ossec/bin/wazuh-logtest \
+< ~/auth_common_events.log 2>&1 \
+| tee ~/wazuh_common_results.txt
+\end{verbatim}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth,height=.68\textheight,keepaspectratio]{media/image14.png}
+\caption{Wazuh authentication rule configuration for failed SSH
+authentication.}\label{fig:14}
+\end{figure}
+
+Although both detection approaches examined the same underlying
+authentication dataset, Wazuh evaluated individual log events and
+correlated authentication activity, while Python classified observation
+windows using a predefined failure threshold. Therefore, their accuracy
+measurements cannot be directly compared as equivalent performance
+metrics. Additionally, the sequential processing of synthetic records
+allowed Wazuh correlation rules to operate across observation window
+boundaries.
+
+\subsection{Evaluation Metrics}
+
+Several performance evaluation metrics were used to assess the
+effectiveness of the detection approaches. These metrics included
+accuracy, precision, recall, F1-score, and false positive
+rate~\cite{r13,r14,r15}.
+
+A confusion matrix was used to evaluate the Python authentication
+detector by comparing its predicted classifications against the expected
+classifications in the synthetic dataset. The CPU behavioral detector
+was evaluated by measuring the proportion of controlled workloads
+detected and the frequency of anomalies reported during normal system
+activity.
+
+Wazuh was evaluated by examining its authentication event
+classifications, rule distributions, and observed alerts during the
+controlled CPU workload experiments. The results were analyzed
+separately because the detection approaches operated at different levels
+of observation.
+
+\subsubsection{Confusion Matrix}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.2866}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.7134}}@{}}
+\caption{Confusion matrix classification definitions}\label{tab:3}\\
+\toprule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\textbf{Classification} & \textbf{Definition} \\
+True Positive (TP) & Anomalous activity correctly detected \\
+True Negative (TN) & Normal activity correctly classified \\
+False Positive (FP) & Normal activity incorrectly classified as
+anomalous \\
+False Negative (FN) & Anomalous activity not detected \\
+\end{longtable}
+
+\subsubsection{Performance Evaluation Formulas}
+
+The following formulas were used to calculate classification performance
+metrics~\cite{r13,r14}.
+
+\textbf{Accuracy:} Proportion of correctly classified observations.
+
+\[Accuracy = \frac{TP + TN}{TP + TN + FP + FN}\]
+
+\textbf{Precision:} Proportion of detected anomalies that were correctly
+classified.
+
+\[Precision = \frac{TP}{TP + FP}\]
+
+\textbf{Recall:} Proportion of actual anomalies successfully detected.
+
+\[Recall = \frac{TP}{TP + FN}\]
+
+\textbf{F1-score:} Harmonic mean of precision and recall.
+
+\[F1 = 2 \times \frac{Precision \times Recall}{Precision + Recall}\]
+
+\textbf{False Positive Rate (FPR):} Proportion of normal observations
+incorrectly flagged.
+
+\[FPR = \frac{FP}{FP + TN}\]
+
+Multiply each result by 100 when expressing it as a percentage.
+
+\section{Experimental Results}
+
+This section presents the experimental results obtained
+from the Python behavioral anomaly detector and Wazuh
+SIEM. The results include the original 300-observation
+CPU baseline, the extended 2,677-observation baseline,
+normal activity testing, controlled workload detection,
+percentile-based thresholds, and consecutive-observation
+detection methods. Authentication evaluation includes
+synthetic authentication records, threshold sensitivity
+testing, and real SSH authentication events. Statistical
+measurements, graphical representations, and performance
+metrics are presented to demonstrate the capabilities
+and limitations of each detection approach.
+
+\subsection{CPU Baseline Results}
+
+A total of 300 CPU utilization measurements were collected during the
+baseline revalidation experiment. The average CPU utilization was
+2.16\%, with a sample standard deviation of 0.55 percentage points. The
+minimum recorded CPU utilization was 1.00\%, while the maximum was
+4.30\%.
+
+Using the three-sigma method, an upper anomaly detection threshold of
+3.81\% was established. This threshold remained fixed throughout the
+subsequent normal activity and controlled workload experiments to
+maintain consistency in the evaluation process.
+
+The CPU baseline measurements are illustrated in Fig. 11.
+
+\subsection{Normal CPU Activity Results}
+
+Following the baseline collection, an independent dataset of 300 CPU
+utilization measurements was collected under normal operating
+conditions. The previously established anomaly detection threshold of
+3.81\% was applied without modification.
+
+The average CPU utilization during this experiment was 2.43\%, while the
+maximum recorded utilization was 17.30\%. Of the 300 observations, 292
+were classified as normal and eight were classified as anomalous,
+resulting in an estimated false positive rate of 2.67\%.
+
+These results demonstrate that normal system activity can occasionally
+exceed a statistical anomaly detection threshold. Although the detector
+successfully classified most normal observations, temporary increases in
+CPU utilization resulted in false positives. This highlights a
+limitation of using a fixed statistical threshold for behavioral anomaly
+detection. The false positive rate is considered an estimate because the
+observations were assumed to represent normal system activity, and the
+causes of individual CPU utilization spikes were not independently
+verified.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth,height=.68\textheight,keepaspectratio]{figures/Figure_15.pdf}
+\caption{Normal CPU activity measurements and observations
+exceeding the anomaly detection threshold.}\label{fig:15}
+\end{figure}
+
+\subsection{Controlled CPU Workload Results}
+
+Ten controlled CPU workload trials were conducted to evaluate the
+consistency of the Python behavioral anomaly detector. All ten trials
+produced CPU utilization measurements that exceeded the established
+anomaly detection threshold of 3.81\%.
+
+The average CPU utilization across the ten trials was 50.54\%, with a
+sample standard deviation of approximately 0.27 percentage points. The
+minimum recorded utilization was 50.20\%, while the maximum was 51.00\%.
+
+The Python detector successfully identified all ten controlled
+workloads, resulting in a workload detection rate of 100\%. The
+consistency of the measurements demonstrates that the detector was
+capable of identifying sustained increases in CPU utilization within the
+experimental environment.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth,height=.68\textheight,keepaspectratio]{figures/Figure_16.pdf}
+\caption{CPU utilization measurements across ten controlled
+workload trials.}\label{fig:16}
+\end{figure}
+
+\subsection{Wazuh CPU Monitoring Results}
+
+During the ten repeated CPU workload trials, the Wazuh dashboard was
+monitored to determine whether the increased CPU utilization generated
+security alerts. The Threat Hunting interface was filtered by the Kali
+Linux agent and the experimental time range.
+
+Although CPU utilization consistently exceeded 50\% during the workload
+trials, no corresponding alerts were observed in the Wazuh dashboard.
+The Wazuh agent\textquotesingle s connection status and connection
+history were examined to verify its connectivity during the experimental
+period.
+
+These results suggest that the existing Wazuh configuration did not
+identify the controlled increases in CPU utilization as security events.
+In contrast, the Python behavioral anomaly detector identified all ten
+workloads because it directly monitored CPU utilization and compared
+measurements against an established statistical threshold. Although the
+agent connection history showed no recorded interruptions during the
+workload trials, continuous event processing by the Wazuh manager was
+not independently verified. Therefore, the absence of alerts should be
+interpreted within the limitations of the tested Wazuh configuration.
+
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth,height=.68\textheight,keepaspectratio]{media/image17.png}
+\caption{Wazuh Threat Hunting interface showing no matching
+alerts during the controlled workload trials.}\label{fig:17}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth,height=.68\textheight,keepaspectratio]{media/image18.png}
+\caption{Wazuh agent connection history.}\label{fig:18}
+\end{figure}
+
+\subsubsection{Extended CPU Baseline Evaluation}
+
+An extended baseline experiment was conducted to evaluate the false
+positive rate of CPU anomaly detection under normal operating
+conditions. The Kali Linux virtual machine remained idle for
+approximately 68 minutes and 48 seconds without intentionally generated
+CPU workloads.
+
+A total of 2,677 CPU utilization observations were retrieved from the
+Wazuh JSON archives. Using a detection threshold of 3.81\%, 2,666
+observations remained at or below the threshold, while 11 exceeded it.
+Wazuh generated 11 corresponding CPU alerts with a severity level of 5.
+
+The estimated false positive rate was calculated as follows:
+
+False Positive Rate = (11 / 2,677) \ensuremath{\times} 100 = 0.41\%
+
+These findings provide additional evidence of the detection
+method\textquotesingle s performance during an extended period of normal
+system activity. However, the experiment was limited to a single
+endpoint within a controlled virtual environment.
+
+\begin{table}[htbp]
+\caption{Extended CPU baseline evaluation results.}
+\centering
+\begin{tabular}{ll}\toprule
+Experimental parameter & Result \\ \midrule
+Baseline duration & 68 min, 48 sec \\
+CPU threshold & 3.81\% \\
+Total observations & 2,677 \\
+True negatives (assumed) & 2,666 \\
+False positives (estimated) & 11 \\
+Estimated false positive rate & 0.41\% \\ \bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth,height=.68\textheight,keepaspectratio]{media/image19.png}
+\caption{Wazuh CPU threshold alerts recorded during the extended
+baseline experiment, showing 11 alerts over approximately 68 minutes and
+48 seconds of normal system activity.}\label{fig:19}
+\end{figure}
+
+\subsubsection{Alternative CPU Threshold Evaluation Results}
+
+Four CPU detection configurations were evaluated using 1,339 baseline
+evaluation observations and nine additional controlled workload trials.
+The 99th percentile threshold calculated from the calibration dataset
+was 3.30\%.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2966}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2803}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.1857}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2373}}@{}}
+\caption{Comparison of alternative CPU detection
+configurations.}\label{tab:5}\\
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Detection configuration}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Flagged baseline samples}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Estimated FPR}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Workloads detected}
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Original threshold (3.81\%) & 2 & 0.15\% & 9/9 (100\%) \\
+99th percentile (3.30\%) & 14 & 1.05\% & 9/9 (100\%) \\
+Two consecutive samples & 0 & 0.00\% & 9/9 (100\%) \\
+Three consecutive samples & 0 & 0.00\% & 6/9 (66.67\%) \\
+\end{longtable}
+
+The configuration requiring two consecutive observations above the
+original threshold achieved the most favorable balance between workload
+detection and estimated false positive rate in this experiment.
+Requiring three consecutive observations also eliminated baseline flags
+but reduced workload detection performance to 66.67\%.
+
+These findings demonstrate that requiring consecutive observations can
+reduce false positives. However, excessive persistence requirements may
+prevent the detection of short-duration anomalies. Additional testing
+with larger datasets is necessary to determine whether these results can
+be generalized.
+
+\subsection{Python Authentication Detection Results}
+
+The Python authentication detector was evaluated using a synthetic
+dataset consisting of ten observation windows. Six windows were
+classified as normal and four were classified as anomalous in the
+expected results. The detector applied a predefined threshold of five
+failed authentication events per observation window.
+
+The detector correctly classified seven of the ten observation windows,
+resulting in an accuracy of 70\%. The evaluation produced two true
+positives, five true negatives, one false positive, and two false
+negatives.
+
+Although the detector successfully identified some anomalous
+authentication patterns, it failed to identify two anomalous windows
+containing fewer than five failed authentication events. These results
+demonstrate the limitations of relying on a fixed authentication failure
+threshold.
+
+\subsubsection{Performance Metrics}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.7102}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.2898}}@{}}
+\caption{Python authentication detector performance.}\label{tab:6}\\
+\toprule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\textbf{Evaluation metric} & \textbf{Result} \\
+Accuracy & 70.00\% \\
+Precision & 66.67\% \\
+Recall & 50.00\% \\
+F1-score & 57.14\% \\
+False positive rate & 16.67\% \\
+\end{longtable}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.75\linewidth,height=0.35\textheight,keepaspectratio]{figures/Figure_20.pdf}
+\caption{Confusion matrix for the Python authentication anomaly detector.}
+\label{fig:20}
+\end{figure}
+
+\subsubsection{Authentication Threshold Sensitivity Analysis}
+
+Three authentication failure thresholds were evaluated using the
+original synthetic dataset of ten observation windows. The purpose of
+this experiment was to determine how changing the detection threshold
+affected classification performance.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.3322}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2215}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2215}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2248}}@{}}
+\caption{Comparison of authentication detection thresholds.}\label{tab:7}\\
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Evaluation metric
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Threshold 3
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Threshold 5
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Threshold 8
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+True positives & 3 & 2 & 1 \\
+True negatives & 4 & 5 & 6 \\
+False positives & 2 & 1 & 0 \\
+False negatives & 1 & 2 & 3 \\
+Accuracy & 70\% & 70\% & 70\% \\
+Recall & 75\% & 50\% & 25\% \\
+False positive rate & 33.33\% & 16.67\% & 0.00\% \\
+\end{longtable}
+
+Although all three thresholds achieved an accuracy of 70\%, their
+detection performance differed. The lower threshold detected more
+anomalous observation windows but produced more false positives. The
+higher threshold eliminated false positives but failed to detect three
+of the four anomalous observation windows.
+
+These findings demonstrate that accuracy alone is insufficient for
+evaluating anomaly detection performance. Recall and false positive
+rates must also be considered when selecting an appropriate detection
+threshold. However, the small synthetic dataset limits the
+generalizability of these findings.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth,height=.68\textheight,keepaspectratio]{media/image21.png}
+\caption{Python authentication threshold sensitivity analysis
+results.}\label{fig:21}
+\end{figure}
+
+\subsection{Wazuh Authentication Detection Results}
+
+Wazuh\textquotesingle s rule-based authentication detection capabilities
+were evaluated using 43 synthetic authentication log entries consisting
+of 11 successful and 32 failed authentication events. The Wazuh logtest
+utility processed each record and assigned a corresponding rule
+identification number.
+
+Four different authentication rules were triggered during the
+experiment. In addition to identifying individual successful and failed
+authentication events, Wazuh identified patterns involving multiple
+authentication failures and failures followed by successful
+authentication.
+
+All 43 authentication events were correctly classified as successful or
+failed, resulting in an event classification accuracy of 100\%. These
+results demonstrate Wazuh\textquotesingle s ability to classify
+authentication log entries and correlate related authentication activity
+within the synthetic dataset.
+
+
+\begin{table}[!htbp]
+\centering
+\caption{Wazuh authentication rule distribution.}
+\label{tab:wazuh_distribution}
+\begin{tabular}{lp{0.62\linewidth}r}
+\toprule
+\textbf{Rule ID} & \textbf{Rule description} & \textbf{Count} \\
+\midrule
+5715 & Authentication success & 4 \\
+5760 & Authentication failure & 28 \\
+5763 & SSH brute-force detection & 4 \\
+40112 & Multiple failures followed by a success & 7 \\
+\midrule
+\textbf{Total} & & \textbf{43} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=0.90\linewidth,height=0.40\textheight,keepaspectratio]{figures/Figure_22.pdf}
+\caption{Distribution of Wazuh authentication rule classifications.}
+\label{fig:22}
+\end{figure}
+
+\subsubsection{Real SSH Authentication Evaluation}
+
+An additional experiment was conducted using real SSH authentication
+events generated within the controlled virtual laboratory environment.
+Four authentication attempts were performed from Kali Linux to Ubuntu
+Server, consisting of three successful logins and one failed login.
+
+The Ubuntu system journal records were compared with the corresponding
+Wazuh JSON archive records. Wazuh correctly classified all four
+authentication events.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.3202}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.1990}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2946}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.1862}}@{}}
+\caption{Real SSH authentication classification results.}\label{tab:9}\\
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Authentication event}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Actual count}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Correctly classified}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Wazuh rule}
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Successful login & 3 & 3 & 5715 \\
+Failed login & 1 & 1 & 5760 \\
+Total & 4 & 4 & --- \\
+\end{longtable}
+
+The experiment achieved an event classification accuracy of 100\%. These
+results demonstrate that Wazuh successfully collected and classified
+real SSH authentication events in addition to the previously evaluated
+synthetic authentication records.
+
+However, the experiment was limited to four authentication events. Live
+brute-force detection and abnormal authentication window classification
+were not evaluated. Therefore, these findings cannot establish
+Wazuh\textquotesingle s overall authentication anomaly detection
+accuracy.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth,height=.68\textheight,keepaspectratio]{media/image23.png}
+\caption{Real SSH authentication events recorded in the Ubuntu
+system journal.}\label{fig:23}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth,height=.68\textheight,keepaspectratio]{media/image24.png}
+\caption{Wazuh classification of successful SSH authentication
+events.}\label{fig:24}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth,height=.68\textheight,keepaspectratio]{media/image25.png}
+\caption{Wazuh classification of successful and failed SSH
+authentication events.}\label{fig:25}
+\end{figure}
+\clearpage
+\subsubsection{Interpretation}
+
+The results demonstrate the effectiveness of Wazuh\textquotesingle s
+existing authentication rules when processing recognizable SSH log
+entries. However, the 100\% event classification accuracy should not be
+interpreted as a 100\% attack detection rate. Unlike the Python
+authentication detector, which classified observation windows as normal
+or anomalous, Wazuh was evaluated based on individual authentication
+event classifications. Consequently, the two accuracy measurements
+represent different evaluation objectives.
+
+\section{Comparative Analysis}
+
+The experimental results demonstrate that rule-based and behavioral
+anomaly detection approaches provide different monitoring capabilities.
+Wazuh successfully classified recognizable authentication events using
+its existing rules, while the Python behavioral detector successfully
+identified unusual increases in CPU utilization. However, both
+approaches demonstrated limitations depending on the type of activity
+being monitored and the detection criteria applied.
+\subsection{Comparison of Detection Performance}
+
+During the controlled CPU workload experiments, the Python detector
+identified all ten workloads, while no corresponding alerts were
+observed in Wazuh. This difference is consistent with Python directly
+monitoring CPU utilization, whereas the tested Wazuh configuration
+relied primarily on security event logs and predefined rules.
+
+During authentication testing, Wazuh correctly classified all 43
+individual authentication events. The Python authentication detector
+achieved an accuracy of 70\% when classifying ten observation windows.
+Although both approaches examined the same underlying synthetic
+authentication dataset, their accuracy measurements cannot be directly
+compared because they evaluated different classification objectives.
+
+The following table summarizes the strengths and weaknesses of both
+detection approaches based on the experimental findings and existing
+literature~\cite{r1,r3,r4,r9,r11}.
+
+The extended CPU baseline experiment provided additional insight into
+the reliability of CPU anomaly detection under normal operating
+conditions. During approximately 69 minutes of idle system activity,
+only 11 out of 2,677 CPU observations exceeded the established threshold
+of 3.81\%, resulting in an estimated false positive rate of 0.41\%. The
+number of anomalous observations matched the number of alerts recorded
+by Wazuh. Although these results demonstrate a low false positive rate
+under the tested conditions, longer observation periods and additional
+endpoints would be necessary to evaluate performance in larger and more
+complex environments.
+
+The additional CPU threshold experiments demonstrated that detection
+performance can be improved by requiring consecutive observations above
+a predefined threshold. The configuration requiring two consecutive
+observations above 3.81\% detected all nine additional controlled
+workloads while producing no false positives under the assumed normal
+baseline conditions. In comparison, requiring three consecutive
+observations reduced workload detection to 66.67\%. These findings
+highlight the importance of balancing detection sensitivity and false
+positive reduction when configuring anomaly detection systems. However,
+further testing is necessary to determine whether these results remain
+consistent across different workloads and operating environments.
+
+\subsection{Strengths and Weaknesses}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.1193}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.4702}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.4106}}@{}}
+\caption{Comparison of rule-based and behavioral detection
+strengths and weaknesses.}\label{tab:10}\\
+\toprule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\textbf{Approach} & \textbf{Strengths} & \textbf{Weaknesses} \\
+Wazuh & Established security rules, centralized monitoring, event
+correlation & Detection depends on available telemetry and configured
+rules \\
+Python & Customizable thresholds, direct resource monitoring,
+lightweight implementation & False positives, sensitivity to baseline
+changes, limited detection context \\
+\end{longtable}
+
+The experimental findings suggest that combining rule-based detection
+with behavioral monitoring could provide broader security monitoring
+capabilities. Wazuh provides security event classification and
+correlation, while Python can supplement existing monitoring by
+identifying unusual resource utilization. A combined approach could
+address some limitations associated with relying on either detection
+method independently. However, further experimentation would be
+necessary to evaluate the effectiveness of an integrated detection
+system.
+
+The authentication threshold sensitivity analysis demonstrated that
+different detection thresholds can produce the same accuracy while
+significantly affecting recall and false positive rates. All three
+thresholds achieved 70\% accuracy. However, increasing the threshold
+from three to eight failed authentication events reduced recall from
+75\% to 25\% and reduced the false positive rate from 33.33\% to 0\%.
+
+The real SSH authentication experiment further demonstrated
+Wazuh\textquotesingle s ability to collect and correctly classify actual
+authentication events. All four authentication events were correctly
+classified, resulting in 100\% event classification accuracy. However,
+because the experiment did not include abnormal authentication windows,
+a direct comparison of anomaly detection performance between Wazuh and
+Python could not be established.
+
+\section{Limitations and Future Work}
+
+\subsection{Research Limitations}
+
+Although the experiments demonstrated the capabilities of rule-based and
+behavioral anomaly detection, several limitations must be considered.
+The research was conducted within a controlled virtual environment
+consisting of one Wazuh server and one monitored endpoint. Therefore,
+the results may not accurately represent larger enterprise environments
+with multiple endpoints and varying workloads.
+
+Another limitation was the relatively small experimental
+dataset. Although the original CPU baseline consisted
+of 300 observations, an extended baseline containing
+2,677 observations was subsequently collected to improve
+the evaluation. The authentication dataset consisted
+of ten synthetic observation windows and four real SSH
+authentication events, including three successful logins
+and one failed login. Although the real SSH events
+improved the practical relevance of the experiment,
+the limited sample size restricts the generalizability
+of the authentication detection results.
+
+The Python detector relied on fixed thresholds, which resulted in false
+positives and false negatives. Changes in normal system behavior could
+affect the reliability of these thresholds. Furthermore, Wazuh and
+Python monitored different types of data and used different
+classification objectives, limiting the ability to directly compare
+their overall detection accuracy~\cite{r3,r6,r11}.
+
+Although the additional CPU experiments evaluated alternative detection
+configurations, the evaluation was limited to nine additional controlled
+workload trials and a single monitored endpoint. The estimated false
+positive rates were calculated under the assumption that the baseline
+observations represented normal system activity. Therefore, the absence
+of false positives in certain configurations does not guarantee similar
+performance in other environments.
+
+The real SSH authentication experiment was limited to three successful
+logins and one failed login. Although Wazuh correctly classified all
+four events, abnormal authentication windows were not evaluated under
+live conditions. Additionally, the synthetic authentication dataset
+contained only ten observation windows. These limitations prevented a
+comprehensive comparison of Wazuh and Python using identical anomaly
+classification objectives.
+
+The original ten CPU workload trials did not provide
+CPU telemetry directly to Wazuh, preventing a comparison
+using identical CPU measurements. Furthermore, the
+reported controlled CPU workload experiments did not
+evaluate utilization levels below approximately 50\%.
+
+Although real SSH authentication events were collected,
+a live Hydra-based brute-force experiment was not
+included in the reported evaluation. Additionally,
+Wazuh authentication performance was evaluated per
+event rather than per observation window, preventing
+a direct comparison with the Python authentication
+detector.
+
+These limitations should be addressed in future
+experiments to establish a more comprehensive and
+consistent comparison between the two detection
+approaches.
+
+\subsection{Future Work}
+
+Future research could expand the experimental environment by
+incorporating additional endpoints, larger datasets, and longer
+monitoring periods. Collecting data under different operating conditions
+could provide a more representative baseline and improve the reliability
+of behavioral anomaly detection.
+
+Future improvements could also include adaptive thresholds, machine
+learning algorithms, and additional system measurements such as memory
+utilization, network activity, and disk usage~\cite{r3,r4,r11}.
+
+The initial integration of Python behavioral monitoring with Wazuh demonstrated the feasibility of centralized monitoring of both rule-based security events and statistical anomalies. Future research could expand this integration by incorporating additional behavioral measurements, adaptive detection thresholds, and automated event correlation. Both detection approaches should also be evaluated using consistent datasets and equivalent classification objectives to determine whether a combined detection approach improves overall monitoring effectiveness.
+
+Although the extended CPU baseline experiment produced an estimated
+false positive rate of 0.41\%, the experiment was limited to a single
+endpoint within a controlled virtual environment. The classification of
+threshold violations as false positives assumed that the system was
+operating normally. Additionally, the custom Wazuh detection rule relied
+on CPU measurements collected by the Python monitoring script rather
+than an independent behavioral detection mechanism. Future research
+should include longer monitoring periods, multiple endpoints, varying
+workloads, and adaptive thresholds to evaluate detection accuracy in
+real-world environments.
+
+Future research should evaluate additional CPU detection thresholds
+using larger datasets, different workload intensities, and multiple
+monitored endpoints. Adaptive thresholds could also be investigated to
+determine whether detection performance can improve as normal system
+behavior changes over time.
+
+Future authentication experiments should evaluate normal and abnormal
+authentication windows using real SSH activity. Both Wazuh and Python
+should be evaluated using identical datasets, observation windows, and
+classification objectives to establish a more reliable comparison.
+
+Further research should also expand the existing integration of Python
+behavioral monitoring with Wazuh. This could help determine whether
+combining rule-based and behavioral detection improves detection
+coverage while reducing false positives.
+
+\section{Ethical Considerations and Responsible Use}
+\label{sec:ethics}
+
+All experiments conducted in this research were performed within a controlled virtual laboratory environment using systems under the researchers' control. The purpose of the research was to evaluate defensive cybersecurity monitoring techniques rather than exploit vulnerabilities or gain unauthorized access to computer systems.
+
+Synthetic authentication records and controlled CPU workloads were used to evaluate detection capabilities without targeting external systems. Real SSH authentication testing was restricted to authorized virtual machines and a dedicated test account.
+
+To protect privacy and prevent misuse, publicly released research materials should exclude passwords, authentication tokens, private keys, personal information, and other sensitive configuration details. Experimental datasets and scripts should be reviewed before publication to ensure that they do not expose confidential information.
+
+The monitoring techniques presented in this research are intended for authorized defensive security applications. Applying these techniques to systems without permission could violate privacy, organizational policies, and applicable laws.
+
+Furthermore, anomaly detection alerts should not automatically be interpreted as evidence of malicious activity. Legitimate system behavior can produce false positives. Human verification and additional contextual analysis should be performed before taking corrective or disciplinary action.
+
+These safeguards support responsible cybersecurity research, reproducibility, privacy protection, and the ethical use of security monitoring technologies.
+\section{Data and Code Availability}
+
+The GitHub repository for this research project is named
+\texttt{wazuh-siem-anomaly-detection}. The repository is
+intended to provide access to the Python scripts,
+experimental CSV datasets, laboratory setup instructions,
+LaTeX source files, and compiled research paper to support
+reproducibility and future research.
+
+\url{https://github.com/SakhoMory/wazuh-siem-anomaly-detection}
+\section{Conclusion}
+
+This research examined the effectiveness of rule-based and behavioral
+anomaly detection using Wazuh SIEM and Python within a controlled
+virtual environment. The experiments focused on CPU utilization and
+authentication activity to evaluate the capabilities and limitations of
+both detection approaches.
+
+The Python behavioral anomaly detector successfully identified all ten
+original controlled CPU workloads and produced an estimated false
+positive rate of 2.67\% during normal CPU activity testing. Additional
+CPU experiments demonstrated that requiring two consecutive observations
+above the established threshold successfully detected all nine
+additional controlled workloads while producing no false positives in
+the baseline evaluation dataset.
+
+During synthetic authentication testing, the Python detector achieved an
+accuracy of 70\%. The threshold sensitivity analysis demonstrated that
+adjusting detection thresholds significantly affected recall and false
+positive rates despite maintaining the same overall accuracy. Wazuh
+achieved 100\% event classification accuracy for both the synthetic
+authentication records and the four real SSH authentication events.
+However, these accuracy measurements represent different classification
+objectives and cannot be directly compared.
+
+The experimental findings demonstrate that rule-based and behavioral
+detection approaches can complement each other. While Wazuh provides
+security event classification and correlation, Python provides
+customizable monitoring of system behavior. The integration of Python
+behavioral monitoring with Wazuh demonstrated the feasibility of
+combining these approaches within a centralized security monitoring
+environment.
+
+Overall, this research highlights the importance of threshold selection,
+false positive reduction, and consistent evaluation methods when
+implementing anomaly detection systems. Further research involving
+larger datasets, additional endpoints, and equivalent classification
+objectives is necessary to establish the effectiveness of combined
+detection approaches in more complex environments.
+
+\subsection{Answers to Research Questions}
+
+\textbf{Research Question 1: CPU Anomaly Detection.}
+The Python behavioral detector identified all ten
+original controlled CPU workloads, with an estimated
+false positive rate of 2.67\%. Requiring two consecutive
+observations above the 3.81\% threshold detected all nine
+additional workloads without false positives in the
+baseline evaluation dataset. These results demonstrate
+the importance of threshold selection and detection
+sensitivity.
+
+\textbf{Research Question 2: Authentication Detection.}
+The Python detector achieved 70\% accuracy during
+synthetic authentication testing. Wazuh correctly
+classified all 43 synthetic authentication events
+and all four real SSH authentication events.
+However, these results cannot be directly compared
+because Python evaluated observation windows while
+Wazuh classified individual authentication events.
+
+\textbf{Research Question 3: Integration of Detection
+Approaches.}
+Python-based behavioral monitoring can complement
+Wazuh by providing additional visibility into unusual
+system resource utilization. During the extended
+CPU baseline experiment, Wazuh successfully generated
+11 alerts using measurements collected by Python.
+This demonstrates the feasibility of integrating both
+approaches, although further testing is required to
+establish improvements in overall detection performance.
+
+\begin{thebibliography}{99}
+
+\bibitem{r1}
+  Scarfone, K., Mell, P.: Guide to Intrusion Detection and Prevention
+  Systems (IDPS). NIST Special Publication 800-94 (2007).
+  \href{https://doi.org/10.6028/NIST.SP.800-94}{\ul{https://doi.org/10.6028/NIST.SP.800-94}}
+\bibitem{r2}
+  Kent, K., Souppaya, M.: Guide to Computer Security Log Management.
+  NIST Special Publication 800-92 (2006).
+  \href{https://doi.org/10.6028/NIST.SP.800-92}{\ul{https://doi.org/10.6028/NIST.SP.800-92}}
+\bibitem{r3}
+  Chandola, V., Banerjee, A., Kumar, V.: Anomaly detection: A survey.
+  ACM Computing Surveys 41(3), Article 15, 1--58 (2009).
+  \href{https://doi.org/10.1145/1541880.1541882}{\ul{https://doi.org/10.1145/1541880.1541882}}
+\bibitem{r4}
+  \ul{García-Teodoro, P., Díaz-Verdejo, J., Maciá-Fernández, G.,
+  Vázquez, E.: Anomaly-based network intrusion detection: Techniques,
+  systems and challenges. Computers \& Security 28(1--2), 18--28
+  (2009).}
+  \href{https://doi.org/10.1016/j.cose.2008.08.003}{\ul{https://doi.org/10.1016/j.cose.2008.08.003}}
+\bibitem{r5}
+  \ul{Denning, D.E.: An intrusion-detection model. IEEE Transactions on
+  Software Engineering 13(2), 222--232 (1987).}
+  \href{https://doi.org/10.1109/TSE.1987.232894}{\ul{https://doi.org/10.1109/TSE.1987.232894}}
+\bibitem{r6}
+  \ul{Hodge, V.J., Austin, J.: A survey of outlier detection
+  methodologies. Artificial Intelligence Review 22(2), 85--126 (2004).}
+  \href{https://doi.org/10.1023/B:AIRE.0000045502.10941.a9}{\ul{https://doi.org/10.1023/B:AIRE.0000045502.10941.a9}}
+\bibitem{r7}
+  \ul{Wazuh: Architecture. Wazuh Documentation.}
+  \ul{\url{https://documentation.wazuh.com/current/getting-started/architecture.html},
+  last accessed 2026/11/29.}
+\bibitem{r8}
+  \ul{Wazuh: Wazuh Agent. Wazuh Documentation.}
+  \ul{\url{https://documentation.wazuh.com/current/getting-started/components/wazuh-agent.html},
+  last accessed 2026/11/29.}
+\bibitem{r9}
+  \ul{Wazuh: Data Analysis. Wazuh Documentation.}
+  \ul{\url{https://documentation.wazuh.com/current/user-manual/ruleset/},
+  last accessed 2026/11/29.}
+\bibitem{r10}
+  \ul{Wazuh: Testing Decoders and Rules. Wazuh Documentation.}
+  \ul{\url{https://documentation.wazuh.com/current/user-manual/ruleset/testing.html},
+  last accessed 2026/11/29.}
+\bibitem{r11}
+  \ul{Aggarwal, C.C.: Outlier Analysis. 2nd edn. Springer, Cham (2017).}
+  \href{https://doi.org/10.1007/978-3-319-47578-3}{\ul{https://doi.org/10.1007/978-3-319-47578-3}}
+\bibitem{r12}
+  \ul{NIST/SEMATECH: e-Handbook of Statistical Methods: What Are Control
+  Charts?}
+  \ul{\url{https://itl.nist.gov/div898/handbook/pmc/section3/pmc31.htm},
+  last accessed 2026/11/29.}
+\bibitem{r13}
+  \ul{Sokolova, M., Lapalme, G.: A systematic analysis of performance
+  measures for classification tasks. Information Processing \&
+  Management 45(4), 427--437 (2009).}
+  \href{https://doi.org/10.1016/j.ipm.2009.03.002}{\ul{https://doi.org/10.1016/j.ipm.2009.03.002}}
+\bibitem{r14}
+  \ul{Fawcett, T.: An introduction to ROC analysis. Pattern Recognition
+  Letters 27(8), 861--874 (2006).}
+  \href{https://doi.org/10.1016/j.patrec.2005.10.010}{\ul{https://doi.org/10.1016/j.patrec.2005.10.010}}
+\bibitem{r15}
+  \ul{Saito, T., Rehmsmeier, M.: The precision-recall plot is more
+  informative than the ROC plot when evaluating binary classifiers on
+  imbalanced datasets. PLOS ONE 10(3), e0118432 (2015).}
+  \href{https://doi.org/10.1371/journal.pone.0118432}{\ul{https://doi.org/10.1371/journal.pone.0118432}}
+\bibitem{r16}
+  \ul{González-Granadillo, G., González-Zarzosa, S., Diaz, R.: Security
+  Information and Event Management (SIEM): Analysis, Trends, and Usage
+  in Critical Infrastructures. Sensors 21(14), 4759 (2021).}
+  \href{https://doi.org/10.3390/s21144759}{\ul{https://doi.org/10.3390/s21144759}}
+\bibitem{r17}
+  \ul{Python Software Foundation: statistics --- Mathematical statistics
+  functions. Python Documentation.}
+  \href{https://docs.python.org/3/library/statistics.html}{\ul{https://docs.python.org/3/library/statistics.html}}
+  Last accessed: 2026/12/06.
+\bibitem{r18}
+  \ul{psutil: Process and System Utilities. psutil Documentation.}
+  \href{https://psutil.readthedocs.io/}{\ul{https://psutil.readthedocs.io/}}
+  Last accessed: 2026/12/06.
+\bibitem{r19}
+  \ul{Wazuh: Journald Log Collection. Wazuh Documentation.}
+  \href{https://documentation.wazuh.com/current/user-manual/capabilities/log-data-collection/journald.html}{\ul{https://documentation.wazuh.com/current/user-manual/capabilities/log-data-collection/journald.html}}
+  Last accessed: 2026/12/06.
+\bibitem{r20}
+  Sommer, R., Paxson, V.: Outside the Closed World: On Using Machine
+  Learning for Network Intrusion Detection. In: 2010 IEEE Symposium on
+  Security and Privacy, pp. 305--316 (2010).
+  \href{https://doi.org/10.1109/SP.2010.25}{\ul{https://doi.org/10.1109/SP.2010.25}}
+\bibitem{r21}
+  Khraisat, A., Gondal, I., Vamplew, P., Kamruzzaman, J.: Survey of
+  intrusion detection systems: techniques, datasets and challenges.
+  Cybersecurity 2, 20 (2019).
+  \url{https://doi.org/10.1186/s42400-019-0038-7}
+\bibitem{r22}
+  Goldstein, M., Uchida, S.: A comparative evaluation of unsupervised
+  anomaly detection algorithms for multivariate data. PLOS ONE 11(4),
+  e0152173 (2016). \url{https://doi.org/10.1371/journal.pone.0152173}
+\bibitem{r23}
+  Tavallaee, M., Bagheri, E., Lu, W., Ghorbani, A.A.: A detailed
+  analysis of the KDD CUP 99 data set. IEEE Symposium on Computational
+  Intelligence for Security and Defense Applications (2009).
+  \url{https://doi.org/10.1109/CISDA.2009.5356528}
+\bibitem{r24}
+  Ahmed, M., Mahmood, A.N., Hu, J.: A survey of network anomaly
+  detection techniques. Journal of Network and Computer Applications 60,
+  19--31 (2016). \url{https://doi.org/10.1016/j.jnca.2015.11.016}
+\bibitem{r25}
+  Bhuyan, M.H., Bhattacharyya, D.K., Kalita, J.K.: Network anomaly
+  detection: Methods, systems and tools. IEEE Communications Surveys \&
+  Tutorials 16(1), 303--336 (2014).
+  \url{https://doi.org/10.1109/SURV.2013.052213.00046}
+\bibitem{r26}
+  Campos, G.O., Zimek, A., Sander, J., Campello, R.J.G.B., Micenková,
+  B., Schubert, E., Assent, I., Houle, M.E.: On the evaluation of
+  unsupervised outlier detection: measures, datasets, and an empirical
+  study. Data Mining and Knowledge Discovery 30, 891--927 (2016).
+  \url{https://doi.org/10.1007/s10618-015-0444-8}
+\end{thebibliography}
+
+\end{document}

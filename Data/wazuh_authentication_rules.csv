@@ -1,0 +1,3 @@
+event,rule_id,level,classification
+successful_login,5715,3,authentication_success
+failed_login,5760,5,authentication_failed

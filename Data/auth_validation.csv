@@ -1,0 +1,11 @@
+window,successful,failed,expected_anomaly
+1,2,0,False
+2,1,2,False
+3,1,5,False
+4,0,3,True
+5,0,9,True
+6,2,1,False
+7,1,6,True
+8,0,2,True
+9,3,0,False
+10,1,4,False
