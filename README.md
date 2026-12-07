@@ -1,5 +1,10 @@
 # Evaluation of Rule-Based and Behavioral Anomaly Detection Using Wazuh SIEM and Python
+## Authors
 
+- Mory Sakho
+- Rachel Batista Gil
+
+**Affiliation:** LaGuardia Community College, City University of New York (CUNY)
 This project evaluates Python-based CPU behavioral anomaly detection and Wazuh rule-based authentication monitoring in a controlled virtual laboratory.
 
 ## Laboratory environment
