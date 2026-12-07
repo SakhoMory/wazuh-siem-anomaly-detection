@@ -7,7 +7,11 @@
 
 **Affiliation:** LaGuardia Community College, City University of New York (CUNY)
 This project evaluates Python-based CPU behavioral anomaly detection and Wazuh rule-based authentication monitoring in a controlled virtual laboratory.
+## Repository Structure
 
+- `Data/` — CSV datasets, experimental measurements, and evaluation results.
+- `Paper/` — Final research paper, LaTeX source files, figures, and supporting images.
+- `Scripts/` — Python scripts for anomaly detection, baseline collection, workload generation, and experimental evaluation.
 ## Laboratory environment
 
 Windows 11, Hyper-V, Ubuntu Server 24.04, Kali Linux, Wazuh 4.14.10 and Python 3.14.8. The host used an AMD Ryzen 7 5000 series processor and 16 GB RAM.
