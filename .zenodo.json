@@ -1,0 +1,28 @@
+{
+  "title": "Evaluation of Rule-Based and Behavioral Anomaly Detection Using Wazuh SIEM and Python",
+  "description": "Research repository containing the final research paper, LaTeX source, Python anomaly detection scripts, experimental datasets, threshold sensitivity analysis, supporting figures, and reproducibility instructions.",
+  "creators": [
+    {
+      "name": "Sakho, Mory",
+      "affiliation": "LaGuardia Community College, CUNY"
+    },
+    {
+      "name": "Batista Gil, Rachel",
+      "affiliation": "LaGuardia Community College, CUNY"
+    },
+    {
+      "name": "Trivedi, Devharsh",
+      "affiliation": "LaGuardia Community College, CUNY"
+    }
+  ],
+  "upload_type": "software",
+  "keywords": [
+    "Wazuh",
+    "SIEM",
+    "Anomaly Detection",
+    "Behavioral Analysis",
+    "Rule-Based Detection",
+    "Cybersecurity",
+    "Python"
+  ]
+}
