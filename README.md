@@ -101,6 +101,21 @@ python3 -c "import psutil; print(psutil.__version__)"
 ```
 
 The experiments use psutil for CPU monitoring and Python statistical and CSV processing libraries.
+## Reproducing the Extended CPU Experiments
+
+The extended CPU baseline contains 2,677 original observations, divided chronologically into 1,338 calibration samples and 1,339 evaluation samples.
+
+To reproduce the baseline threshold analysis, run the following command from the repository's root directory:
+
+`python Scripts/cpu_threshold_analysis.py`
+
+To reproduce the nine additional CPU workload trials, run:
+
+`python Scripts/cpu_extended_workload_analysis.py`
+
+Both scripts use the original experimental measurements stored in the `Data/` directory and require only Python's standard library.
+
+The analysis scripts were successfully tested on Ubuntu and Windows, producing identical results for the evaluated detection methods.
 
 ## Responsible use
 
